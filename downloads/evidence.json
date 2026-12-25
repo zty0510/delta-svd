@@ -1,31 +1,29 @@
 {
-  "description": "Delta-SVD project page evidence",
-  "source_tables": [
-    "reports/tables/master_comparison_rebuttal_aggregated.csv",
-    "reports/tables/master_comparison_rebuttal_per_subject.csv"
-  ],
-  "bootstrap": {
-    "unit": "subject",
-    "pairs": 30,
-    "resamples": 20000,
-    "seed": 20261003,
-    "mean_delta": -0.0013165414333343507,
-    "ci95": [
-      -0.0026221819718678795,
-      -1.7391492923101408e-05
-    ]
+  "paper": "https://arxiv.org/abs/2508.16863v3",
+  "pdf_sha256": "0b8886786d0d0da2d5ccdb1da6d5a18ecf6ca500767c55061429e102e9aa3500",
+  "version": "2026-12-17",
+  "files": {
+    "sd15-results.csv": "Table 2, all 19 rows at published precision. Blank DINO to DB indicates self-comparison.",
+    "results.json": "Same data as sd15-results.csv, with the original site variant identifiers.",
+    "delta-svd-poster.pdf": "Earlier project poster. Its protocol and rounding predate v3."
   },
-  "knee": {
-    "size_mib": 150.8819798787435,
-    "mean_dino": 0.6950117429097493,
-    "retention_percent": 98.25895814380401
+  "protocol": "SD-v1.5, 30 DreamBooth subjects, 100 outputs per subject and method. CLIP-T uses the 25-prompt suite.",
+  "metrics": {
+    "dino": "Similarity to subject references",
+    "dino_to_db": "Similarity to uncompressed outputs at the same prompt and seed",
+    "kid_x1000": "KID multiplied by 1000"
   },
-  "source_hashes": {
-    "reports/tables/master_comparison_rebuttal_aggregated.csv": "750ac2d9d0b744d4afa9ec95b08e295cee11c72e04510a6226a50cb899848ca2",
-    "reports/tables/master_comparison_rebuttal_per_subject.csv": "3e04954604d085ecaf012dc85babc2f4238496dc174ee62abb88dbcc0f672c73",
-    "reports/tables/sd3_mmdit_quality_rebuttal_per_subject.csv": "f5cc8754ca32665f5c45e8159ed72ae5d2538be959494be541bb784803ff517b"
+  "sizes": "MiB for SD-v1.5, decimal MB for other backbones. Adapters exclude shared base. The full SD-v1.5 pipeline is 4994 MiB.",
+  "threshold": "Equation 6 uses cumulative singular values. Water-filling ranks directions by squared singular value per byte.",
+  "figures": {
+    "3": "Original matched dog, cat and teapot images from this repository",
+    "5": "Extracted from the paper PDF and encoded as WebP"
   },
-  "units": "SD-v1.5: MiB; SD3.5: decimal MB",
-  "threshold": "t is cumulative singular value (sum sigma), not squared energy",
-  "qualitative": "Selected matched prompt/index examples; dog 3, cat 1, teapot 3; cohort-mean artifact sizes."
+  "references": {
+    "allocation": "Table 3",
+    "customconcept101": "Table 5",
+    "sd35": "Table 6",
+    "merged_lora": "Table 7",
+    "deployment": "Table 8 and Section 8"
+  }
 }

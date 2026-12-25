@@ -1,35 +1,247 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Delta-SVD · Compress the change.</title>
-<meta name="description" content="Post-hoc, training-free compression for personalized diffusion models. Explore Delta-SVD methods, measured storage–quality trade-offs, and matched generation examples.">
-<meta name="theme-color" content="#f7f7f0">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23202723'/%3E%3Cpath d='M32 12 53 51H11Z' fill='%23d6f17d'/%3E%3Cpath d='M32 27 42 45H22Z' fill='%23202723'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css"><script defer src="app.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Delta-SVD | Efficient Compression for Personalized Text-to-Image Models</title>
+  <meta name="description" content="Explore Delta-SVD, a training-free way to store personalized diffusion checkpoints. Compare generated images, storage and fidelity across four backbones. ACML 2026.">
+  <meta name="theme-color" content="#fafaf6">
+  <meta property="og:title" content="Delta-SVD · ACML 2026">
+  <meta property="og:description" content="Efficient Compression for Personalized Text-to-Image Models">
+  <meta property="og:image" content="https://zty0510.github.io/delta-svd/assets/dog-full.webp">
+  <meta name="citation_title" content="Delta-SVD: Efficient Compression for Personalized Text-to-Image Models">
+  <meta name="citation_author" content="Zhang, Tangyuan">
+  <meta name="citation_author" content="Chen, Shangyu">
+  <meta name="citation_author" content="Chen, Qixiang">
+  <meta name="citation_author" content="Yan, Junyu">
+  <meta name="citation_author" content="Ye, Jingwen">
+  <meta name="citation_author" content="Cai, Jianfei">
+  <meta name="citation_conference_title" content="Asian Conference on Machine Learning">
+  <meta name="citation_publication_date" content="2026">
+  <meta name="citation_pdf_url" content="https://arxiv.org/pdf/2508.16863v3">
+  <link rel="icon" href="assets/mark.svg">
+  <link rel="stylesheet" href="style.css?v=3">
+  <script defer src="app.js?v=3"></script>
 </head>
-<body>
+<body id="top">
 <a class="skip" href="#main">Skip to content</a>
-<header class="nav"><a class="brand" href="#">△ <span>Delta-SVD</span></a><nav aria-label="Main navigation"><a href="#method">Method</a><a href="#results">Results</a><a href="#explore">Explore</a><a class="nav-download" href="downloads/delta-svd-poster.pdf">Poster <span aria-hidden="true">↗</span></a></nav></header>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></symbol>
+  <symbol id="file" viewBox="0 0 24 24"><path d="M14 2H5v20h14V7l-5-5ZM14 2v6h5M9 12h6m-6 4h6"/></symbol>
+  <symbol id="poster" viewBox="0 0 24 24"><path d="M2 4h20v15H2zM2 9h20M9 9v10"/></symbol>
+  <symbol id="quote" viewBox="0 0 24 24"><path d="M10 5C5 6 3 9 3 14v4h7v-7H6c0-2 2-3 4-3ZM21 5c-5 1-7 4-7 9v4h7v-7h-4c0-2 2-3 4-3Z"/></symbol>
+  <symbol id="download" viewBox="0 0 24 24"><path d="M12 2v14m-6-6 6 6 6-6M3 17v4h18v-4"/></symbol>
+</svg>
+<header>
+  <div class="wrap bar">
+    <a class="brand" href="#top"><img src="assets/mark.svg" width="32" height="30" alt="">Delta-SVD</a>
+    <nav id="nav" aria-label="Main">
+      <a href="#method">Method</a><a href="#results">Results</a><a href="#gallery">Gallery</a><a href="#deployment">Deployment</a><a href="#citation">Citation</a>
+    </nav>
+    <a class="external" href="https://arxiv.org/abs/2508.16863v3">arXiv <svg><use href="#arrow"/></svg></a>
+    <button type="button" class="menu" aria-expanded="false" aria-controls="nav" aria-label="Toggle navigation"><svg viewBox="0 0 24 24"><path d="M2 7h20M2 17h20"/></svg></button>
+  </div>
+</header>
 <main id="main">
-<section class="hero wrap">
-<div class="hero-copy"><p class="eyebrow"><span class="dot"></span> PERSONALIZED DIFFUSION · POST-HOC COMPRESSION</p><h1>One shared base.<br>A smaller <em>change.</em></h1><p class="lead">Delta-SVD compresses the weight updates of personalized text-to-image models into compact low-rank factors. No retraining. No subject images.</p><div class="actions"><a class="button primary" href="#explore">Explore the difference <span>↓</span></a><a class="button plain" href="downloads/delta-svd-poster.pdf">Read the poster ↗</a></div><p class="subtitle">Efficient Compression for Personalized Text-to-Image Models</p></div>
-<figure class="hero-art"><div class="art-top"><span>THE SAME SUBJECT, LESS STORAGE</span><span>SD-v1.5</span></div><div class="hero-pair"><div><img src="assets/dog-full.webp" width="512" height="512" alt="Dog generated with the full personalized model"><span>Full checkpoint</span></div><div><img src="assets/dog-t02.webp" width="512" height="512" alt="The same dog generated with Delta-SVD at threshold 0.2"><span>Delta-SVD <b>151 MiB*</b></span></div></div><div class="art-bottom"><span class="delta-symbol">ΔW</span><p>Keep the directions<br>that carry the change.</p><span class="tiny">*Mean adapter size.<br>Shared base required.</span></div></figure>
-</section>
-<section class="stats wrap" aria-label="Key findings"><div><strong>151 <small>MiB</small></strong><p>Per-subject adapter at the quality knee</p></div><div><strong>98.3<small>%</small></strong><p>Of full-model mean DINO, over 30 subjects</p></div><div><strong>Zero</strong><p>Training steps during compression</p></div></section>
-<section id="method" class="section wrap"><div class="section-heading"><p class="eyebrow">01 / THE IDEA</p><h2>Personalization lives<br>in the delta.</h2><p>A finished checkpoint already contains the learned subject. Subtract the base, compress the difference, and merge it back when loading.</p></div>
-<div class="pipeline"><article><span class="step">01 — SUBTRACT</span><div class="formula">ΔW = W<sub>ft</sub> − W<sub>0</sub></div><h3>Isolate the update</h3><p>Start with a personalized checkpoint and its original frozen base.</p></article><article><span class="step">02 — DECOMPOSE</span><div class="formula">ΔW = UΣV<sup>T</sup></div><h3>Find its structure</h3><p>Factor each layer’s delta with singular value decomposition.</p></article><article><span class="step">03 — TRUNCATE</span><div class="formula">ΔŴ = U<sub>r</sub>Σ<sub>r</sub>V<sub>r</sub><sup>T</sup></div><h3>Keep leading directions</h3><p>Select ranks with a threshold, fixed rank, or global byte budget.</p></article><article><span class="step">04 — MERGE</span><div class="formula">Ŵ = W<sub>0</sub> + ΔŴ</div><h3>Use a dense model</h3><p>Reconstruct weights once at load time; keep the original inference graph.</p></article></div>
-<p class="method-note">A rank-r matrix update stores r(m + n) factor values. The savings are in stored personalization artifacts; the reconstructed model still uses dense weights at inference.</p></section>
-<section id="results" class="results-section"><div class="wrap"><div class="section-heading"><p class="eyebrow">02 / MEASURED RESULTS</p><h2>The storage–fidelity trade-off.</h2><p>SD-v1.5 on 30 DreamBooth subjects, with five generated images per subject and variant. DINO measures similarity to subject reference images.</p></div>
-<div class="results-layout"><div class="chart-panel"><div class="chart-top"><h3>Subject fidelity vs. stored size</h3><span>Higher is better ↑</span></div><svg id="chart" viewBox="0 0 720 400" role="img" aria-label="Storage versus DINO chart. Delta-SVD reaches 0.695 mean DINO at 150.9 MiB, compared with 0.7073 for the full model."></svg><div class="legend"><span><i class="legend-dot teal"></i> Delta-SVD</span><span><i class="legend-dot gold"></i> Dense-delta int4</span><span><i class="legend-line"></i> Full-model DINO</span></div><p class="chart-footnote">Size in MiB · logarithmic axis · select a threshold below</p><div class="segmented" id="thresholds" aria-label="Select compression threshold"><button data-variant="svdiff_e0.01" aria-pressed="false">t = 0.01</button><button data-variant="svdiff_e0.1" aria-pressed="false">t = 0.1</button><button data-variant="svdiff_e0.2" aria-pressed="true">t = 0.2</button><button data-variant="svdiff_e0.5" aria-pressed="false">t = 0.5</button></div></div>
-<aside class="result-detail"><p class="eyebrow">SELECTED OPERATING POINT</p><div id="point" aria-live="polite"><h3>150.9 <small>MiB</small></h3><div class="detail-row"><span>Mean DINO</span><b id="point-dino">0.6950</b></div><div class="detail-row"><span>Full-model score retained</span><b id="point-retention">98.3%</b></div><div class="detail-row"><span>Subjects evaluated</span><b>30</b></div></div><p>At 708.3 MiB, the mean paired DINO change is −0.00132, with a 95% subject-bootstrap interval of [−0.00262, −0.00002].</p><a href="downloads/sd15-results.csv" class="text-link">Download the measured results ↓</a></aside></div>
-<div class="table-scroll"><table><caption>Selected comparisons from the same 30-subject evaluation</caption><thead><tr><th>Method</th><th>Stored size (MiB)</th><th>Mean DINO ↑</th><th>Artifact</th></tr></thead><tbody><tr><td>Full personalized model</td><td>4,993.9</td><td>0.7073</td><td>Full checkpoint</td></tr><tr><td>Delta-SVD · t = 0.5</td><td>708.3</td><td>0.7060</td><td>Delta factors</td></tr><tr class="highlight"><td>Delta-SVD · t = 0.2</td><td>150.9</td><td>0.6950</td><td>Delta factors</td></tr><tr><td>Dense-delta int4</td><td>411.4</td><td>0.7073</td><td>Quantized delta</td></tr></tbody></table></div>
-<p class="data-note">Delta artifacts require a shared base. The full-checkpoint size includes pipeline components, so these are measured artifact sizes, not component-matched compression ratios. Score retention is a ratio of means, not a percentage of subjects passing an identity test.</p></div></section>
-<section id="explore" class="section wrap"><div class="section-heading"><p class="eyebrow">03 / LOOK CLOSER</p><h2>What does compression keep?</h2><p>Compare selected outputs with the same subject, prompt, and image index. Move the divider to inspect differences as the adapter becomes smaller.</p></div>
-<div class="explorer"><div class="compare-column"><div class="compare" id="compare"><img id="before-img" src="assets/dog-full.webp" width="512" height="512" alt="Full-model dog output"><div class="after" id="after"><img id="after-img" src="assets/dog-t02.webp" width="512" height="512" alt="Delta-SVD dog output at threshold 0.2"></div><div class="divider" id="divider"><span>↔</span></div><span class="image-label left">DELTA-SVD</span><span class="image-label right">FULL MODEL</span></div><label class="slider-label" for="comparison-slider">Reveal compressed output <span aria-hidden="true">↔</span></label><input id="comparison-slider" type="range" min="0" max="100" value="50" aria-label="Percentage of compressed image revealed"></div>
-<div class="explorer-controls"><p class="eyebrow">YOUR COMPARISON</p><h3>Same subject.<br>Different rank budget.</h3><fieldset><legend>Choose a subject</legend><div class="subject-buttons"><button data-subject="dog" aria-pressed="true"><img src="assets/dog-full.webp" width="72" height="72" alt="">Dog</button><button data-subject="cat" aria-pressed="false"><img src="assets/cat-full.webp" width="72" height="72" alt="">Cat</button><button data-subject="teapot" aria-pressed="false"><img src="assets/teapot-full.webp" width="72" height="72" alt="">Teapot</button></div></fieldset><label for="compression">Compression setting</label><select id="compression"><option value="t05">t = 0.5 · 708.3 MiB</option><option value="t02" selected>t = 0.2 · 150.9 MiB</option><option value="t01">t = 0.1 · 55.3 MiB</option><option value="t001">t = 0.01 · 5.6 MiB</option></select><p class="explorer-caption" id="explorer-caption" aria-live="polite">Dog · t = 0.2 · 150.9 MiB mean artifact size</p><p>Aggressive truncation can change identity and shape. These examples illustrate the trade-off; the quantitative results aggregate all 30 subjects.</p></div></div></section>
-<section class="context wrap"><div><p class="eyebrow">04 / SCOPE & GENERALIZATION</p><h2>Beyond one backbone.</h2><p>On 12 fully fine-tuned SD3.5-medium subjects, a 31.2 MB adapter achieves mean DINO 0.7345, compared with 0.7427 for the full personalized model.</p><span class="pill">SD3.5-medium · full fine-tuning · 12 subjects</span></div><div class="notes"><details open><summary>How should the threshold be read?</summary><p>The reported t sweep uses cumulative singular values (Σσ), not squared spectral energy (Σσ²). Budget allocation uses a spectral proxy; greedy allocation is not generally optimal for heterogeneous integer budgets.</p></details><details><summary>What about inference and other architectures?</summary><p>Factors merge into the original dense network at load time. This preserves the computation graph, but does not imply lower runtime VRAM or exactly identical timing. SDXL and FLUX experiments use merged LoRA checkpoints and are separate from full-fine-tuning evidence. Architecture and recipe differences prevent a scaling-law claim.</p></details><details><summary>Where do the numbers come from?</summary><p>The page uses the project’s SD-v1.5 aggregate and per-subject tables and the 12-subject SD3.5 table. The bootstrap resamples subjects in pairs (20,000 draws, seed 20261003). SD-v1.5 uses MiB; SD3.5 uses decimal MB.</p><a href="downloads/evidence.json">Download evidence metadata ↗</a></details></div></section>
-<section class="resource wrap"><div><p class="eyebrow">TAKE A CLOSER LOOK</p><h2>A compact format.<br>A full research story.</h2><p>Download the A0 poster or explore the measured results.</p></div><div class="resource-links"><a href="downloads/delta-svd-poster.pdf"><span>Research poster<small>A0 landscape · PDF</small></span><b>↗</b></a><a href="downloads/sd15-results.csv"><span>Experiment results<small>SD-v1.5 · CSV</small></span><b>↓</b></a><a href="https://github.com/zty0510/delta-svd"><span>Website source<small>GitHub</small></span><b>↗</b></a></div></section>
-</main><footer class="wrap"><a class="brand" href="#">△ <span>Delta-SVD</span></a><p>Post-hoc compression for personalized diffusion models.</p><a href="#main">Back to top ↑</a></footer>
-<noscript><p class="noscript">The research summary, sample images, poster and data downloads work without JavaScript. Enable JavaScript for the interactive chart and comparison controls.</p></noscript>
-</body></html>
+  <section class="hero wrap" aria-labelledby="title">
+    <div class="intro">
+      <div class="venue"><span>ACML 2026</span> <a href="https://arxiv.org/abs/2508.16863v3">arXiv:2508.16863v3</a></div>
+      <h1 id="title">Delta-SVD<span>Efficient Compression for Personalized Text-to-Image Models</span></h1>
+      <p class="lead">Keep one shared base model and store only what fine-tuning changed. Delta-SVD compresses finished checkpoints without retraining or access to subject images.</p>
+      <p class="authors"><span>Tangyuan Zhang<sup>1,2</sup></span> <span>Shangyu Chen<sup>1</sup></span> <span>Qixiang Chen<sup>1</sup></span> <span>Junyu Yan<sup>1</sup></span> <span>Jingwen Ye<sup>1</sup></span> <span>Jianfei Cai<sup>1</sup></span></p>
+      <p class="institutions"><sup>1</sup>Monash University &nbsp; <sup>2</sup>RMIT University</p>
+      <div class="actions">
+        <a class="button primary" href="https://arxiv.org/pdf/2508.16863v3"><svg><use href="#file"/></svg>Read paper</a>
+        <a class="button" href="downloads/delta-svd-poster.pdf" title="Earlier research poster"><svg><use href="#poster"/></svg>Poster</a>
+        <a class="button" href="#citation"><svg><use href="#quote"/></svg>Cite</a>
+      </div>
+    </div>
+    <figure id="explore">
+      <div class="compare" style="--split:50%">
+        <img id="adapted" src="assets/dog-t02.webp" width="512" height="512" alt="Dog generated with Delta-SVD at τ = 0.2">
+        <img id="full" src="assets/dog-full.webp" width="512" height="512" alt="Dog generated with the full checkpoint">
+        <div class="labels"><span>Full model<b>4,994 MiB</b></span><span>Delta-SVD<b id="adapter-size">150.9 MiB</b></span></div>
+        <div class="divider"><span><svg viewBox="0 0 24 24"><path d="m8 7-5 5 5 5m8-10 5 5-5 5"/></svg></span></div>
+        <input id="reveal" type="range" min="0" max="100" value="50" aria-label="Reveal full model on the left" aria-describedby="compare-note">
+      </div>
+      <div class="compare-tools interactive">
+        <div class="thumbs" role="group" aria-label="Subject">
+          <button data-subject="dog" aria-pressed="true"><img alt="Dog" src="assets/dog-full.webp"></button>
+          <button data-subject="cat" aria-pressed="false"><img alt="Cat" src="assets/cat-full.webp"></button>
+          <button data-subject="teapot" aria-pressed="false"><img alt="Teapot" src="assets/teapot-full.webp"></button>
+        </div>
+        <div class="switch" role="group" aria-label="Compression threshold">
+          <button data-tau="0.01" aria-pressed="false">0.01</button>
+          <button data-tau="0.1" aria-pressed="false">0.1</button>
+          <button data-tau="0.2" aria-pressed="true">0.2</button>
+          <button data-tau="0.5" aria-pressed="false">0.5</button>
+        </div>
+      </div>
+      <figcaption id="compare-note">Drag to compare · Same prompt and seed · Mean sizes</figcaption>
+    </figure>
+  </section>
+  <div class="band">
+    <dl class="wrap findings" aria-label="SD-v1.5 results">
+      <div><dt>33×</dt><dd>smaller per subject<small>150.9 MiB vs. a full checkpoint</small></dd></div>
+      <div><dt>98%</dt><dd>of mean DINO retained<small>30 DreamBooth subjects · τ = 0.2</small></dd></div>
+      <div><dt>21.3×</dt><dd>faster subject swaps<small>Resident base · cold file cache</small></dd></div>
+    </dl>
+  </div>
+  <section id="method" class="wrap block">
+    <div class="kicker">01 / Method</div>
+    <h2>What changes during fine-tuning?</h2>
+    <p class="summary">A small fraction of each layer’s singular components carries most of the update. On average, 90% of its spectral energy fits in just 19% of the components on SD-v1.5 and 7.9% on SD3.5-medium.</p>
+    <div class="steps">
+      <article>
+        <div class="math" aria-hidden="true"><i class="matrix dense"></i>−<i class="matrix"></i>=<i class="matrix delta"></i></div>
+        <h3>Isolate the update</h3>
+        <p>Subtract the base weights from the personalized weights in each layer. This gives the update ΔW = W<sub>ft</sub> − W<sub>0</sub>.</p>
+      </article>
+      <article>
+        <div class="math" aria-hidden="true"><div class="spectrum"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>→<i class="matrix thin delta"></i><i class="matrix flat delta"></i></div>
+        <h3>Store two small factors</h3>
+        <p>Truncate the SVD of ΔW to rank <em>r</em>. Save A = U<sub>r</sub>Σ<sub>r</sub> and B = V<sub>r</sub>ᵀ. An <em>m × n</em> update now takes <em>r(m + n)</em> values.</p>
+      </article>
+      <article>
+        <div class="math" aria-hidden="true"><i class="matrix"></i>+<i class="matrix thin delta"></i><i class="matrix flat delta"></i>→<i class="matrix dense"></i></div>
+        <h3>Merge once at load time</h3>
+        <p>Reconstruct W<sub>0</sub> + AB when a subject loads. Image generation uses the original dense network, with no extra operations per step.</p>
+      </article>
+    </div>
+    <details>
+      <summary>How does Delta-SVD choose the rank?</summary>
+      <p><strong>Per-layer threshold.</strong> Keep the fewest leading singular values whose sum reaches a fraction τ of the total. At τ = 0.2 on SD-v1.5, this retains about 68% of the squared spectral energy. The threshold uses Σσ, while energy uses Σσ².</p>
+      <p><strong>Global byte budget.</strong> Water-filling prioritizes directions by energy per byte, σ² / [(m + n)b], where <em>b</em> is bytes per parameter. This maximizes energy when fractional ranks are allowed. With whole ranks and unequal costs, the measured 5 MiB allocation reached 99.997% of optimal energy.</p>
+      <p>At 5 MiB, water-filling improved single-prompt DINO by 0.056 over the matched threshold. At 151 MiB the gain fell to 0.006. <a href="https://arxiv.org/pdf/2508.16863v3#page=9">Table 3 ↗</a></p>
+    </details>
+  </section>
+  <section id="results" class="tinted">
+    <div class="wrap block">
+      <div class="kicker">02 / Results</div>
+      <h2>How much fidelity survives?</h2>
+      <p class="summary">At 7× compression, subject fidelity stays within the paper’s ±0.01 DINO equivalence margin. At 33×, the mean score goes from 0.707 to 0.695. Each adapter needs the shared base.</p>
+      <div class="plot-layout interactive">
+        <div class="plot">
+          <div class="plot-head">
+            <h3 id="metric-title">Subject fidelity</h3>
+            <div class="switch" role="group" aria-label="Chart metric">
+              <button data-metric="dino" aria-pressed="true">DINO</button>
+              <button data-metric="paired" aria-pressed="false">DINO → DB</button>
+              <button data-metric="clip" aria-pressed="false">CLIP-T</button>
+            </div>
+          </div>
+          <svg id="chart" role="img" aria-labelledby="metric-title" aria-describedby="metric-note"></svg>
+          <div class="legend"><span>Delta-SVD</span><span>Dense delta int4</span><span id="full-key">Full model</span></div>
+        </div>
+        <aside>
+          <label for="setting">Delta-SVD threshold</label>
+          <select id="setting"><option value="0.01">τ = 0.01</option><option value="0.1">τ = 0.1</option><option value="0.2" selected>τ = 0.2</option><option value="0.5">τ = 0.5</option></select>
+          <div aria-live="polite">
+            <strong id="point-size">150.9 MiB</strong>
+            <p id="point-score"></p>
+            <p id="metric-note"></p>
+          </div>
+          <a href="#explore">Compare these images ↑</a>
+        </aside>
+      </div>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Scrollable benchmark table">
+        <table>
+          <caption>SD-v1.5 · 30 DreamBooth subjects · Selected rows from <a href="https://arxiv.org/pdf/2508.16863v3#page=9">Table 2 ↗</a></caption>
+          <thead><tr><th scope="col">Method</th><th scope="col">Size (MiB)</th><th scope="col">DINO ↑</th><th scope="col">DINO → DB ↑</th><th scope="col">CLIP-T ↑</th></tr></thead>
+          <tbody>
+            <tr id="reference"><th scope="row">Full fine-tune</th><td>4,994</td><td>0.707</td><td>—</td><td>0.219</td></tr>
+            <tr data-threshold="0.5"><th scope="row">Delta-SVD · τ = 0.5</th><td>708.3</td><td>0.706</td><td>0.829</td><td>0.219</td></tr>
+            <tr id="int4"><th scope="row">Dense delta int4</th><td>411.4</td><td>0.707</td><td>0.833</td><td>0.219</td></tr>
+            <tr data-threshold="0.2" class="active"><th scope="row">Delta-SVD · τ = 0.2</th><td>150.9</td><td>0.695</td><td>0.809</td><td>0.220</td></tr>
+            <tr data-threshold="0.1"><th scope="row">Delta-SVD · τ = 0.1</th><td>55.3</td><td>0.662</td><td>0.765</td><td>0.224</td></tr>
+            <tr data-threshold="0.01"><th scope="row">Delta-SVD · τ = 0.01</th><td>5.5</td><td>0.577</td><td>0.655</td><td>0.232</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">DINO compares images to subject references. DINO → DB compares them to the full model’s outputs with the same prompts and seeds. CLIP-T measures prompt alignment. The study uses 100 generations per subject and method, plus a 25-prompt suite for CLIP-T.</p>
+      <details><summary>When should I use another method?</summary>
+        <p>With room for 411.4 MiB, an int4 dense delta matches the full model’s reference DINO to three decimals. Below about 400 MiB, Delta-SVD gives the best storage–fidelity trade-off among the tested post-hoc methods. With the original training images, a tuned LoRA can be competitive around 10 MiB.</p>
+      </details>
+      <a class="download" href="downloads/sd15-results.csv" download><svg><use href="#download"/></svg>Download all 19 methods and settings (CSV)</a>
+    </div>
+  </section>
+  <section id="gallery" class="wrap block">
+    <div class="kicker">03 / Gallery</div>
+    <h2>Beyond DreamBooth</h2>
+    <p class="summary">On 84 CustomConcept101 subjects, a 9 MiB adapter scores 0.773 against matched full-model outputs. At 332.8 MiB, that rises to 0.948. Look at the headlights, the waterfall’s surroundings or the panda’s pose as the rank drops.</p>
+    <div class="gallery-controls">
+      <h3>CustomConcept101 · SD-v1.5</h3>
+      <div class="switch interactive" role="group" aria-label="CustomConcept101 example">
+        <button data-example="car" aria-pressed="true">Car</button>
+        <button data-example="waterfall" aria-pressed="false">Waterfall</button>
+        <button data-example="panda" aria-pressed="false">Panda</button>
+        <button data-example="person" aria-pressed="false">Person</button>
+      </div>
+    </div>
+    <div class="strip" id="concept">
+      <figure><img src="assets/fig5-car-full.webp" alt="Car, full checkpoint" loading="lazy"><figcaption>Full model <span>4,994 MiB</span></figcaption></figure>
+      <figure><img src="assets/fig5-car-t05.webp" alt="Car, τ = 0.5" loading="lazy"><figcaption>τ = 0.5 <span>332.8 MiB</span></figcaption></figure>
+      <figure><img src="assets/fig5-car-r16.webp" alt="Car, rank 16" loading="lazy"><figcaption>Rank 16 <span>33.2 MiB</span></figcaption></figure>
+      <figure><img src="assets/fig5-car-r4.webp" alt="Car, rank 4" loading="lazy"><figcaption>Rank 4 <span>9.0 MiB</span></figcaption></figure>
+    </div>
+    <p class="note">Figure 5a · Same subject, prompt and seed across the row. Sizes are means across 84 subjects. <a href="https://arxiv.org/pdf/2508.16863v3#page=11">Table 5 ↗</a></p>
+    <div class="gallery-controls">
+      <h3>Across backbones</h3>
+      <label class="interactive">Model <select id="backbone"><option value="sd35">SD3.5-medium</option><option value="sd">SD-v1.5</option><option value="sdxl">SDXL</option><option value="flux">FLUX.1-dev</option></select></label>
+    </div>
+    <div class="strip models">
+      <figure><img loading="lazy" src="assets/fig5-sd35-full.webp" alt="SD3.5-medium, full model"><figcaption>Full model</figcaption></figure>
+      <figure><img loading="lazy" src="assets/fig5-sd35-t05.webp" alt="SD3.5-medium, τ = 0.5"><figcaption>τ = 0.5</figcaption></figure>
+      <figure><img loading="lazy" src="assets/fig5-sd35-t01.webp" alt="SD3.5-medium, τ = 0.1"><figcaption>τ = 0.1</figcaption></figure>
+      <div class="model-info" aria-live="polite"><h4>SD3.5-medium</h4><p>Full fine-tuning · 12 subjects</p><p>At τ = 0.5, a 531.4 MB adapter reaches 0.742 reference DINO against 0.743 for the full model.</p></div>
+    </div>
+    <p class="note">Figure 5b · SDXL and FLUX.1-dev start from merged LoRAs, which cap the rank of the update. Their results measure compression after merging. <a href="https://arxiv.org/pdf/2508.16863v3#page=12">Tables 6–7 ↗</a></p>
+  </section>
+  <section id="deployment" class="dark">
+    <div class="wrap block two">
+      <div>
+        <div class="kicker">04 / Deployment</div>
+        <h2>One base, many subjects</h2>
+        <p>With SD-v1.5 already in memory and the file cache cleared, switching subjects took <strong>0.395 s</strong> at τ = 0.2, down from <strong>8.435 s</strong> for the full UNet. Starting a new worker showed no consistent speedup.</p>
+        <p>After merging, generation took 2.28–2.34 seconds per image, with the same peak memory as the full model. Whole-model NF4 took 3.39 seconds and LLM.int8 took 7.86 seconds.</p>
+        <p class="note">A100 80 GB · Load test on the cat subject · <a href="https://arxiv.org/pdf/2508.16863v3#page=13">Table 8 ↗</a></p>
+      </div>
+      <div class="calculator">
+        <div><label for="count">Personalized models</label><output for="count">1,000</output></div>
+        <input class="interactive" type="range" min="1" max="5000" value="1000" id="count">
+        <div><span>Full checkpoints</span><b id="total-full">4.76 TiB</b></div>
+        <div><span>Shared base + adapters</span><b id="total-adapted">152.2 GiB</b></div>
+        <p>Estimated SD-v1.5 storage at τ = 0.2. Each full pipeline takes 4,994 MiB. The adapter catalog counts one base plus 150.9 MiB per subject.</p>
+        <p>The 33× figure compares one adapter to a whole pipeline. Against just the UNet, the savings are 10.9× at FP16 or 21.7× at FP32.</p>
+      </div>
+    </div>
+  </section>
+  <section id="citation" class="wrap block">
+    <div class="kicker">05 / Resources</div>
+    <div class="citation-head">
+      <h2>Cite Delta-SVD</h2>
+      <div class="actions"><a class="button" download href="downloads/delta-svd.bib"><svg><use href="#download"/></svg>.bib</a><button type="button" class="button primary interactive" id="copy" aria-live="polite">Copy BibTeX</button></div>
+    </div>
+    <pre><code id="bib">@inproceedings{zhang2026deltasvd,
+  title = {{Delta-SVD}: Efficient Compression for Personalized Text-to-Image Models},
+  author = {Zhang, Tangyuan and Chen, Shangyu and Chen, Qixiang and
+            Yan, Junyu and Ye, Jingwen and Cai, Jianfei},
+  booktitle = {Proceedings of the Asian Conference on Machine Learning},
+  series = {Proceedings of Machine Learning Research},
+  volume = {353},
+  year = {2026},
+  url = {https://arxiv.org/abs/2508.16863v3}
+}</code></pre>
+    <div class="links">
+      <a href="https://arxiv.org/abs/2508.16863v3">arXiv v3 · 17 Dec 2026 ↗</a>
+      <a href="downloads/delta-svd-poster.pdf">Earlier poster (PDF) ↗</a>
+      <a href="assets/results.json" download>Table 2 (JSON) ↓</a>
+      <a href="downloads/evidence.json" download>Data sources (JSON) ↓</a>
+      <a href="https://github.com/zty0510/delta-svd">Website source ↗</a>
+    </div>
+  </section>
+</main>
+<footer class="wrap"><a class="brand" href="#top"><img src="assets/mark.svg" width="29" height="27" alt="">Delta-SVD</a><a href="#top">Back to top ↑</a></footer>
+<noscript><style>.interactive, #reveal, .menu { display:none !important }</style></noscript>
+</body>
+</html>

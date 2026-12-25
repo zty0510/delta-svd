@@ -1,25 +1,20 @@
-Delta-SVD project showcase
+Delta-SVD · ACML 2026
 
-Static English research project page for GitHub Pages.
-Serve locally with: python3 -m http.server 8765
-No build step or runtime dependencies.
+Project page https://zty0510.github.io/delta-svd/
+Paper https://arxiv.org/abs/2508.16863v3
 
-Files:
-  index.html / style.css / app.js: presentation and interactive comparisons
-  assets/: optimized selected image examples and aggregate result data
-  downloads/: research poster, SD-v1.5 result CSV and evidence metadata
+Static website only. GitHub Pages publishes main from the repository root.
+No build step. Open index.html directly or run python3 -m http.server 8765.
 
-Deployment: GitHub Pages, main branch, repository root; .nojekyll disables Jekyll.
-Only this website is published. Model weights, original image directories,
-credentials, reviewer correspondence and unpublished full manuscripts are not
-part of this repository.
+The interactive chart reads the selected Table 2 rows in index.html. The full
+19 rows at published precision are in downloads/sd15-results.csv and
+assets/results.json. Keep all three in sync when revising the data.
+downloads/evidence.json documents the source and units. The earlier research
+poster predates the v3 protocol. Use v3 for quantitative comparisons.
 
-Interpretation:
-DINO is measured against subject reference images. The percentage retained is
-a ratio of means, not a subject success rate. Delta storage excludes a shared
-base; full-checkpoint storage includes pipeline components. Threshold t refers
-to cumulative singular values, not squared energy. See downloads/evidence.json
-for source hashes and bootstrap details. Image examples follow matched prompt
-and image-index selections from the existing project figure script.
-
-The GitHub source link refers to the website, not the full research codebase.
+The original dog, cat and teapot images correspond to Figure 3. The fig5-*
+WebP files are examples from Figure 5 in the v3 paper. All displayed sizes are
+cohort means. The full pipeline is the denominator for the headline ratios.
+The catalog calculator includes one base in addition to per-subject adapters.
+The threshold uses cumulative singular values (Eq. 6). The global budget rule
+uses squared singular values per byte (Eq. 7).

@@ -1,26 +1,198 @@
 'use strict';
-const NS = 'http://www.w3.org/2000/svg';
-const chart = document.querySelector('#chart');
-let data = [], selected = 'svdiff_e0.2', subject = 'dog', setting = 't02';
-function node(name, attrs, content) { const e = document.createElementNS(NS, name); for (const [k,v] of Object.entries(attrs)) e.setAttribute(k,v); if(content!==undefined)e.textContent=content;chart.appendChild(e);return e; }
-function drawChart(){
- chart.replaceChildren();const x=v=>65+(Math.log10(v)-Math.log10(4))/(Math.log10(7000)-Math.log10(4))*620; const y=v=>330-(v-.32)/.42*290;
- for(const v of [.35,.45,.55,.65,.70]){node('line',{x1:65,x2:685,y1:y(v),y2:y(v),stroke:'#e7ebe3'});node('text',{x:52,y:y(v)+4,'text-anchor':'end',fill:'#636c64','font-size':13},v.toFixed(2));}
- for(const v of [10,100,1000]){node('text',{x:x(v),y:355,'text-anchor':'middle',fill:'#636c64','font-size':13},v.toLocaleString());}
- node('text',{x:380,y:386,'text-anchor':'middle',fill:'#636c64','font-size':13},'Stored artifact size (MiB, log scale)');
- node('text',{x:65,y:20,fill:'#636c64','font-size':13},'Mean DINO ↑');
- const full=data.find(d=>d.variant==='dreambooth_full');node('line',{x1:65,x2:685,y1:y(full.dino),y2:y(full.dino),stroke:'#7b8579','stroke-dasharray':'5 4'});
- const ladder=data.filter(d=>d.variant.startsWith('svdiff_e')).sort((a,b)=>a.mib-b.mib);
- node('path',{d:ladder.map((r,i)=>`${i?'L':'M'}${x(r.mib)},${y(r.dino)}`).join(' '),fill:'none',stroke:'#257363','stroke-width':3});
- for(const r of ladder){const c=node('circle',{cx:x(r.mib),cy:y(r.dino),r:r.variant===selected?8:4,fill:r.variant===selected?'#d6f17d':'#257363',stroke:'#257363','stroke-width':2});const t=document.createElementNS(NS,'title');t.textContent=`${r.variant.replace('svdiff_e','t = ')}: ${r.mib.toFixed(1)} MiB, DINO ${r.dino.toFixed(4)}`;c.appendChild(t);}
- const q=data.find(d=>d.variant==='qdelta_b4');node('rect',{x:x(q.mib)-5,y:y(q.dino)-5,width:10,height:10,fill:'#bd8138',transform:`rotate(45 ${x(q.mib)} ${y(q.dino)})`});
- const r=data.find(d=>d.variant===selected);node('text',{x:Math.min(x(r.mib)+12,560),y:y(r.dino)+30,fill:'#257363','font-size':14,'font-weight':700},`${r.mib.toFixed(1)} MiB / ${r.dino.toFixed(3)}`);
- document.querySelector('#point h3').innerHTML=`${r.mib.toFixed(1)} <small>MiB</small>`;document.querySelector('#point-dino').textContent=r.dino.toFixed(4);document.querySelector('#point-retention').textContent=(100*r.dino/full.dino).toFixed(1)+'%';
+
+const $ = selector => document.querySelector(selector);
+const all = selector => [...document.querySelectorAll(selector)];
+
+function mark(group, value) {
+  for (const button of all('[data-' + group + ']')) {
+    button.setAttribute('aria-pressed', String(button.dataset[group] === value));
+  }
 }
-fetch('assets/results.json').then(r=>{if(!r.ok)throw new Error('Data unavailable');return r.json()}).then(d=>{data=d;drawChart()}).catch(()=>{chart.setAttribute('aria-label','Interactive chart unavailable. The verified results remain in the table and CSV below.');node('text',{x:40,y:180,fill:'#636c64','font-size':16},'See the measured results in the table below.');});
-document.querySelectorAll('#thresholds button').forEach(b=>b.addEventListener('click',()=>{selected=b.dataset.variant;document.querySelectorAll('#thresholds button').forEach(v=>v.setAttribute('aria-pressed',String(v===b)));if(data.length)drawChart();}));
-const labels={t05:'t = 0.5 · 708.3 MiB',t02:'t = 0.2 · 150.9 MiB',t01:'t = 0.1 · 55.3 MiB',t001:'t = 0.01 · 5.6 MiB'};
-function updateComparison(){const title=subject[0].toUpperCase()+subject.slice(1);document.querySelector('#before-img').src=`assets/${subject}-full.webp`;document.querySelector('#before-img').alt=`Full-model ${subject} output`;document.querySelector('#after-img').src=`assets/${subject}-${setting}.webp`;document.querySelector('#after-img').alt=`Delta-SVD ${subject} output at ${labels[setting]}`;document.querySelector('#explorer-caption').textContent=`${title} · ${labels[setting]} mean artifact size`;}
-document.querySelectorAll('[data-subject]').forEach(b=>b.addEventListener('click',()=>{subject=b.dataset.subject;document.querySelectorAll('[data-subject]').forEach(v=>v.setAttribute('aria-pressed',String(v===b)));updateComparison();}));
-document.querySelector('#compression').addEventListener('change',e=>{setting=e.target.value;updateComparison();});
-document.querySelector('#comparison-slider').addEventListener('input',e=>{const v=e.target.value;document.querySelector('#after').style.clipPath=`inset(0 ${100-v}% 0 0)`;document.querySelector('#divider').style.left=v+'%';});
+
+function onSelect(group, change) {
+  for (const button of all('[data-' + group + ']')) {
+    button.addEventListener('click', () => {
+      mark(group, button.dataset[group]);
+      change(button.dataset[group]);
+    });
+  }
+}
+
+function menu(open) {
+  $('#nav').classList.toggle('open', open);
+  $('.menu').setAttribute('aria-expanded', String(open));
+}
+$('.menu').addEventListener('click', () => menu(!$('#nav').classList.contains('open')));
+document.addEventListener('click', event => {
+  if (!event.target.closest('.menu')) menu(false);
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && $('#nav').classList.contains('open')) {
+    menu(false);
+    $('.menu').focus();
+  }
+});
+
+// Read the rendered benchmark table so the interactive page also works offline.
+function readRow(row) {
+  const [mib, dino, paired, clip] = [...row.cells].slice(1)
+    .map(cell => Number(cell.textContent.replace(',', '')));
+  return {row, tau: row.dataset.threshold, mib, dino, paired, clip};
+}
+const thresholds = all('[data-threshold]').map(readRow).reverse();
+const full = readRow($('#reference'));
+const dense = readRow($('#int4'));
+let subject = 'dog';
+let selected = thresholds.find(point => point.tau === $('#setting').value);
+let metric = 'dino';
+
+function compare() {
+  const name = subject[0].toUpperCase() + subject.slice(1);
+  $('#full').src = 'assets/' + subject + '-full.webp';
+  $('#full').alt = name + ' generated with the full checkpoint';
+  $('#adapted').src = 'assets/' + subject + '-t' + selected.tau.replace('.', '') + '.webp';
+  $('#adapted').alt = name + ' generated with Delta-SVD at τ = ' + selected.tau;
+  $('#adapter-size').textContent = selected.mib + ' MiB';
+}
+function reveal() {
+  const value = Number($('#reveal').value);
+  $('.compare').style.setProperty('--split', value + '%');
+  $('#reveal').setAttribute('aria-valuetext', value + '% full model, ' + (100 - value) + '% Delta-SVD');
+  $('.labels span:first-child').style.opacity = value < 36 ? 0 : 1;
+  $('.labels span:last-child').style.opacity = value > 64 ? 0 : 1;
+}
+$('#reveal').addEventListener('input', reveal);
+reveal();
+onSelect('subject', value => { subject = value; compare(); });
+
+const metrics = {
+  dino: {title:'Subject fidelity', ticks:[0.55,0.60,0.65,0.70], step:0.05,
+    note:'Similarity to the original subject photographs. Higher scores indicate a closer match.'},
+  paired: {title:'Output similarity', ticks:[0.65,0.70,0.75,0.80,0.85], step:0.05,
+    note:'Similarity to the uncompressed output for the same prompt and seed. Higher is closer.'},
+  clip: {title:'Prompt alignment', ticks:[0.216,0.220,0.224,0.228,0.232], step:0.004,
+    note:'Similarity to the text prompt. Smaller updates can leave more room for the prompt to guide the image.'}
+};
+
+const chart = $('#chart');
+function draw(tag, attributes, text) {
+  const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [name, value] of Object.entries(attributes)) el.setAttribute(name, value);
+  if (text !== undefined) el.textContent = text;
+  chart.append(el);
+  return el;
+}
+function plot() {
+  const {ticks, step, title, note} = metrics[metric];
+  const w = chart.clientWidth, h = chart.clientHeight;
+  if (!w || !h) return;
+  const left = 43, right = w - 13, bottom = h - 54;
+  const min = ticks[0] - 0.3 * step, max = ticks.at(-1) + 0.48 * step;
+  const x = size => left + Math.log10(size / 4) / Math.log10(1000 / 4) * (right - left);
+  const y = value => bottom - (value - min) / (max - min) * (bottom - 12);
+  chart.replaceChildren();
+  chart.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+  for (const tick of ticks) {
+    draw('line', {x1:left, x2:right, y1:y(tick), y2:y(tick), stroke:'#dce6e0'});
+    draw('text', {x:left - 8, y:y(tick) + 4, 'text-anchor':'end'}, tick.toFixed(metric === 'clip' ? 3 : 2));
+  }
+  for (const size of (w < 410 ? [5, 20, 100, 500] : [5, 10, 25, 50, 100, 250, 500])) {
+    draw('text', {x:x(size), y:bottom + 19, 'text-anchor':'middle'}, size);
+  }
+  draw('text', {x:w/2, y:h - 6, 'text-anchor':'middle'}, 'Stored size (MiB, log scale)');
+  $('#full-key').hidden = metric === 'paired';
+  if (metric !== 'paired') {
+    draw('line', {x1:left, x2:right, y1:y(full[metric]), y2:y(full[metric]), stroke:'#637770', 'stroke-dasharray':'5 5'});
+  }
+  const path = thresholds.map(point => x(point.mib) + ',' + y(point[metric])).join(' ');
+  draw('polyline', {points:path, fill:'none', stroke:'#086349', 'stroke-width':2.5});
+  const dx = x(dense.mib), dy = y(dense[metric]);
+  draw('rect', {x:dx-5, y:dy-5, width:10, height:10, fill:'#ab571e', transform:'rotate(45 '+dx+' '+dy+')'});
+  for (const point of thresholds) {
+    const cx = x(point.mib), cy = y(point[metric]);
+    if (selected === point) {
+      draw('circle', {cx, cy, r:13, fill:'#1dab7540'});
+      draw('text', {x:cx + (cx > w/2 ? -12 : 12), y:cy + (cy < 54 ? 26 : -17),
+        'font-weight':600, 'text-anchor':cx > w/2 ? 'end' : 'start', fill:'#07523d'}, point.mib + ' MiB');
+    }
+    draw('circle', {cx, cy, r:selected === point ? 7 : 5, fill:'#086349', stroke:'white','stroke-width':1.5});
+    const target = draw('circle', {cx, cy, r:16, fill:'transparent', cursor:'pointer'});
+    target.addEventListener('click', () => choose(point.tau));
+    const hint = document.createElementNS(chart.namespaceURI, 'title');
+    hint.textContent = 'τ = ' + point.tau + ' · ' + point.mib + ' MiB · ' + point[metric].toFixed(3);
+    target.append(hint);
+  }
+  $('#metric-title').textContent = title;
+  $('#point-size').textContent = selected.mib + ' MiB';
+  $('#point-score').textContent = selected[metric].toFixed(3) + ' ' + $('[data-metric][aria-pressed=true]').textContent;
+  $('#metric-note').textContent = note;
+}
+
+function choose(tau) {
+  selected = thresholds.find(point => point.tau === tau);
+  for (const point of thresholds) point.row.classList.toggle('active', point === selected);
+  mark('tau', tau);
+  $('#setting').value = tau;
+  compare();
+  plot();
+}
+onSelect('tau', choose);
+onSelect('metric', value => { metric = value; plot(); });
+$('#setting').addEventListener('change', event => choose(event.target.value));
+choose(selected.tau);
+new ResizeObserver(plot).observe(chart);
+
+function updateStrip(selector, prefix, label, suffixes) {
+  all(selector + ' img').forEach((img, index) => {
+    img.src = 'assets/' + prefix + '-' + suffixes[index] + '.webp';
+    img.alt = label + ', ' + img.nextElementSibling.textContent;
+  });
+}
+onSelect('example', value => {
+  updateStrip('#concept', 'fig5-' + value, value, ['full','t05','r16','r4']);
+});
+const backbones = {
+  sd: ['dog', 'Full fine-tuning · 30 subjects', 'At τ = 0.5, a 708.3 MiB adapter reaches 0.706 reference DINO against 0.707 for the full model.'],
+  sd35: ['fig5-sd35', 'Full fine-tuning · 12 subjects', 'At τ = 0.5, a 531.4 MB adapter reaches 0.742 reference DINO against 0.743 for the full model.'],
+  sdxl: ['fig5-sdxl', 'Merged LoRA · 30 subjects', 'At τ = 0.5, a 22.4 MB adapter reaches 0.860 paired DINO against the merged model’s outputs.'],
+  flux: ['fig5-flux', 'Merged LoRA · 6 subjects', 'At τ = 0.5, a 440.9 MB adapter reaches 0.856 paired DINO. At τ = 0.1, the dog changes pose.']
+};
+function showModel() {
+  const select = $('#backbone');
+  const label = select.selectedOptions[0].textContent;
+  const [prefix, setup, result] = backbones[select.value];
+  updateStrip('.models', prefix, label, ['full','t05','t01']);
+  $('.model-info h4').textContent = label;
+  $('.model-info p:first-of-type').textContent = setup;
+  $('.model-info p:last-child').textContent = result;
+}
+$('#backbone').addEventListener('change', showModel);
+if ($('#backbone').value !== 'sd35') showModel();
+
+function formatSize(mib) {
+  return mib >= 1024 ** 2 ? (mib / 1024 ** 2).toFixed(2) + ' TiB' : (mib / 1024).toFixed(1) + ' GiB';
+}
+function calculate() {
+  const count = Number($('#count').value);
+  const knee = thresholds.find(point => point.tau === '0.2');
+  $('output').value = count.toLocaleString('en-US');
+  $('#total-full').textContent = formatSize(count * full.mib);
+  $('#total-adapted').textContent = formatSize(full.mib + count * knee.mib);
+}
+$('#count').addEventListener('input', calculate);
+calculate();
+
+$('#copy').addEventListener('click', async event => {
+  const button = event.currentTarget;
+  try {
+    await navigator.clipboard.writeText($('#bib').textContent);
+    button.textContent = 'Copied ✓';
+  } catch {
+    const range = document.createRange();
+    range.selectNodeContents($('#bib'));
+    window.getSelection().removeAllRanges();
+    window.getSelection().addRange(range);
+    button.textContent = 'Selected — copy manually';
+  }
+  setTimeout(() => { button.textContent = 'Copy BibTeX'; }, 2600);
+});
