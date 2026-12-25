@@ -5,7 +5,7 @@
   "files": {
     "sd15-results.csv": "Table 2, all 19 rows at published precision. Blank DINO to DB indicates self-comparison.",
     "results.json": "Same data as sd15-results.csv, with the original site variant identifiers.",
-    "delta-svd-poster.pdf": "Earlier project poster. Its protocol and rounding predate v3."
+    "delta-svd-poster.pdf": "ACML 2026, Paper 13. A0 portrait. Figures and results follow arXiv:2508.16863v3. The 1,000-subject storage estimate includes one shared base."
   },
   "protocol": "SD-v1.5, 30 DreamBooth subjects, 100 outputs per subject and method. CLIP-T uses the 25-prompt suite.",
   "metrics": {
@@ -25,5 +25,6 @@
     "sd35": "Table 6",
     "merged_lora": "Table 7",
     "deployment": "Table 8 and Section 8"
-  }
+  },
+  "poster_sha256": "e02a53404eb693adce8ed852b47e84949e8b8afa2205b731fb86052d937280ae"
 }
